@@ -1,0 +1,447 @@
+{
+  "name": "WF-01_MASTER_CONTROLLER",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 4
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000001",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "operation": "getRows",
+        "documentId": {
+          "__rl": true,
+          "value": "16jU4TxE7YcS_ts5OW8B0Kz62_oXhI0HkjjHnS5Btbik",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SYSTEM_CONFIG",
+          "mode": "name"
+        },
+        "filtersUI": {},
+        "combineFilters": "AND",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000002",
+      "name": "Read SYSTEM_CONFIG",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [480, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_CREDENTIAL_ID",
+          "name": "Google Sheets - AI Influencer System"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-automation-enabled",
+              "leftValue": "={{ $json['Automation Enabled'] }}",
+              "rightValue": "TRUE",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000003",
+      "name": "Check: Automation Enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-ae-1",
+              "name": "controller_status",
+              "value": "STOPPED",
+              "type": "string"
+            },
+            {
+              "id": "assign-ae-2",
+              "name": "stop_reason",
+              "value": "Automation is disabled in SYSTEM_CONFIG",
+              "type": "string"
+            },
+            {
+              "id": "assign-ae-3",
+              "name": "stopped_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000004",
+      "name": "STOP: Automation Disabled",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [960, 500]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-kill-switch",
+              "leftValue": "={{ $json['Kill Switch'] }}",
+              "rightValue": "FALSE",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000005",
+      "name": "Check: Kill Switch?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [960, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-ks-1",
+              "name": "controller_status",
+              "value": "STOPPED",
+              "type": "string"
+            },
+            {
+              "id": "assign-ks-2",
+              "name": "stop_reason",
+              "value": "KILL SWITCH is active — all automation halted immediately",
+              "type": "string"
+            },
+            {
+              "id": "assign-ks-3",
+              "name": "stopped_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000006",
+      "name": "STOP: Kill Switch Active",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1200, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// CHECK: Daily Video Limit\n// Phase 1: CONTENT_JOBS is empty — this always passes.\n// Phase 2+: Replace jobsToday with a Google Sheets read of\n// CONTENT_JOBS filtered by today's date and status IN\n// [APPROVED, PUBLISHING, PUBLISHED].\n// ============================================================\n\nconst config = $input.first().json;\nconst dailyLimit = parseInt(config['Daily Video Limit']) || 3;\n\n// Phase 1 placeholder — no jobs generated yet\nconst jobsToday = 0;\n\nif (jobsToday >= dailyLimit) {\n  return [{\n    json: {\n      ...config,\n      limit_check: 'EXCEEDED',\n      jobs_today: jobsToday,\n      daily_limit: dailyLimit\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    ...config,\n    limit_check: 'OK',\n    jobs_today: jobsToday,\n    daily_limit: dailyLimit\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000007",
+      "name": "Check: Daily Video Limit",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-limit-ok",
+              "leftValue": "={{ $json.limit_check }}",
+              "rightValue": "EXCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000008",
+      "name": "Limit OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1440, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-lim-1",
+              "name": "controller_status",
+              "value": "STOPPED",
+              "type": "string"
+            },
+            {
+              "id": "assign-lim-2",
+              "name": "stop_reason",
+              "value": "Daily video limit reached. Production paused until tomorrow.",
+              "type": "string"
+            },
+            {
+              "id": "assign-lim-3",
+              "name": "stopped_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000009",
+      "name": "STOP: Daily Limit Reached",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1680, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// CHECK: Daily Generation Budget\n// Phase 1: No costs incurred yet — this always passes.\n// Phase 2+: Replace spentToday with a Google Sheets read of\n// CONTENT_JOBS summing 'Actual Cost' for today's records.\n// ============================================================\n\nconst config = $input.first().json;\nconst dailyBudget = parseFloat(config['Daily Generation Budget']) || 10;\n\n// Phase 1 placeholder — no generation costs yet\nconst spentToday = 0;\n\nif (spentToday >= dailyBudget) {\n  return [{\n    json: {\n      ...config,\n      budget_check: 'EXCEEDED',\n      spent_today: spentToday,\n      daily_budget: dailyBudget\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    ...config,\n    budget_check: 'OK',\n    spent_today: spentToday,\n    daily_budget: dailyBudget\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000010",
+      "name": "Check: Daily Budget",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1680, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-budget-ok",
+              "leftValue": "={{ $json.budget_check }}",
+              "rightValue": "EXCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000011",
+      "name": "Budget OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1920, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-bud-1",
+              "name": "controller_status",
+              "value": "STOPPED",
+              "type": "string"
+            },
+            {
+              "id": "assign-bud-2",
+              "name": "stop_reason",
+              "value": "Daily generation budget exceeded. Production paused until tomorrow.",
+              "type": "string"
+            },
+            {
+              "id": "assign-bud-3",
+              "name": "stopped_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000012",
+      "name": "STOP: Budget Exceeded",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [2160, 500]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "16jU4TxE7YcS_ts5OW8B0Kz62_oXhI0HkjjHnS5Btbik",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SYSTEM_CONFIG",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Last Controller Run": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": ["Config ID"],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000013",
+      "name": "Update: Last Controller Run",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2160, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_CREDENTIAL_ID",
+          "name": "Google Sheets - AI Influencer System"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-cont-1",
+              "name": "controller_status",
+              "value": "CONTINUE",
+              "type": "string"
+            },
+            {
+              "id": "assign-cont-2",
+              "name": "message",
+              "value": "All safety checks passed. Downstream workflows may proceed.",
+              "type": "string"
+            },
+            {
+              "id": "assign-cont-3",
+              "name": "environment",
+              "value": "={{ $json['Current Environment'] }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-cont-4",
+              "name": "ran_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000014",
+      "name": "✅ CONTINUE",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [2400, 300]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [{ "node": "Read SYSTEM_CONFIG", "type": "main", "index": 0 }]
+      ]
+    },
+    "Read SYSTEM_CONFIG": {
+      "main": [
+        [{ "node": "Check: Automation Enabled?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Check: Automation Enabled?": {
+      "main": [
+        [{ "node": "Check: Kill Switch?", "type": "main", "index": 0 }],
+        [{ "node": "STOP: Automation Disabled", "type": "main", "index": 0 }]
+      ]
+    },
+    "Check: Kill Switch?": {
+      "main": [
+        [{ "node": "Check: Daily Video Limit", "type": "main", "index": 0 }],
+        [{ "node": "STOP: Kill Switch Active", "type": "main", "index": 0 }]
+      ]
+    },
+    "Check: Daily Video Limit": {
+      "main": [
+        [{ "node": "Limit OK?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Limit OK?": {
+      "main": [
+        [{ "node": "Check: Daily Budget", "type": "main", "index": 0 }],
+        [{ "node": "STOP: Daily Limit Reached", "type": "main", "index": 0 }]
+      ]
+    },
+    "Check: Daily Budget": {
+      "main": [
+        [{ "node": "Budget OK?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Budget OK?": {
+      "main": [
+        [{ "node": "Update: Last Controller Run", "type": "main", "index": 0 }],
+        [{ "node": "STOP: Budget Exceeded", "type": "main", "index": 0 }]
+      ]
+    },
+    "Update: Last Controller Run": {
+      "main": [
+        [{ "node": "✅ CONTINUE", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    { "name": "Phase 1" },
+    { "name": "Master Controller" }
+  ]
+}

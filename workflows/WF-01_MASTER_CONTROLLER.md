@@ -12,7 +12,7 @@
 
 The Master Controller is the heartbeat of the entire system.
 
-It runs on a schedule and performs a series of safety checks against the Airtable `SYSTEM_CONFIG` table. If all checks pass, downstream workflows are permitted to proceed. If any check fails, the system halts and (where configured) sends a Telegram alert.
+It runs on a schedule and performs a series of safety checks against the Google Sheets `SYSTEM_CONFIG` tab. If all checks pass, downstream workflows are permitted to proceed. If any check fails, the system halts and (where configured) sends a Telegram alert.
 
 This workflow is the **only** place where the global on/off decision is made.
 
