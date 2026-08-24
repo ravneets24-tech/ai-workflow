@@ -145,7 +145,7 @@ The system should learn which characteristics perform well for **our** audience 
 | Role | Tool | Notes |
 |:---|:---|:---|
 | Orchestration | n8n | Active — already installed |
-| State & Control | Airtable | Phase 0 — to be configured |
+| State & Control | **Google Sheets** (Google Drive) | Phase 0 — to be configured |
 | Creator Monitoring | Apify | Phase 2 |
 | AI Analysis & Strategy | **Gemini** (Google AI Studio) | Phase 3+ — replaces OpenAI |
 | Image Generation | **Imagen 3** (Google AI Studio) | Phase 4+ — replaces fal/Replicate |
@@ -160,7 +160,7 @@ The system should learn which characteristics perform well for **our** audience 
 **Technology philosophy:**
 - n8n for all orchestration
 - Airtable for lightweight persistent state
-- **Google AI (Gemini, Veo 3, Imagen 3, Google TTS) for all AI generation** — single provider, single billing account
+- **Google Sheets for persistent state and control** — free, already in Google Pro account, native n8n integration
 - Google Pro plan provides access to Veo 3, Imagen 3, and Gemini with included usage credits
 - NO custom Node.js backend
 - NO PostgreSQL

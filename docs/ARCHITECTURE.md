@@ -20,9 +20,9 @@ The system is built on two layers:
                       │
                       │ reads / writes
                       │
-┌─────────────────────▼───────────────────────────────┐
+┌─────────────────────────────────────────────────────┐
 │                 LAYER 2 — STATE & CONTROL           │
-│                       Airtable                      │
+│                    Google Sheets                    │
 │                                                     │
 │  SYSTEM_CONFIG · REFERENCE_CREATORS                 │
 │  SOURCE_CONTENT · CONTENT_OPPORTUNITIES             │

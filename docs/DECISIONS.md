@@ -261,5 +261,44 @@ All AI generation in this system will use Google AI services:
 
 ---
 
-*Last Updated: Phase 0 — Foundation (Google-first AI stack confirmed)*
+## ADR-009 — Use Google Sheets Instead of Airtable as State Layer
+
+**Status:** Accepted
+**Phase:** Phase 0
+
+**Context:**
+Airtable was the original choice for the state and control layer (ADR-001). However, Airtable's free tier is only a 14-day trial. After that it requires a paid subscription. The user already has a Google Pro plan which includes Google Sheets at no additional cost.
+
+**Decision:**
+Replace Airtable with **Google Sheets** (via Google Drive) as the persistent state and control layer.
+
+Each logical "table" from the original Airtable design becomes a **separate Sheet tab** within one Google Sheets spreadsheet:
+- `SYSTEM_CONFIG` tab
+- `REFERENCE_CREATORS` tab
+- `SOURCE_CONTENT` tab
+- `CONTENT_OPPORTUNITIES` tab
+- `CONTENT_JOBS` tab
+
+**Reasoning:**
+- Google Sheets is free forever under the user's existing Google Pro account
+- n8n has a native Google Sheets node — no custom connectors or workarounds required
+- Google Sheets is easy to edit manually (kill switch, config values) without any special tools
+- The data volumes for Phase 0 through Phase 3 are easily handled by Google Sheets
+- Everything stays inside the user's existing Google ecosystem (Gemini, Veo 3, Imagen 3, Google Sheets, Google Drive)
+
+**Alternatives Rejected:**
+- **Airtable**: 14-day trial only, then paid. Unnecessary cost when Google Sheets covers all requirements.
+- **Notion**: Free tier available but more complex to set up and query via n8n.
+- **Baserow**: Open-source alternative but requires a new account and setup overhead.
+
+**Consequences:**
+- All n8n nodes that previously referenced Airtable will use Google Sheets nodes instead
+- The spreadsheet will be created in Google Drive under the user's Google Pro account
+- If data volume grows significantly in later phases, migration to a proper database can be done without changing workflow logic (only the data source nodes change)
+- Google Sheets API rate limits apply: 300 requests per minute per project (more than sufficient for our use case)
+
+---
+
+*Last Updated: Phase 0 — Foundation (Google Sheets confirmed as state layer)*
+
 

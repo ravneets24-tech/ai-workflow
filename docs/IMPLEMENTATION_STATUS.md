@@ -38,15 +38,15 @@
 - [ ] `workflows/WF-01_MASTER_CONTROLLER.md` — pending
 - [ ] `prompts/` — stub files pending (for later phases)
 
-### Airtable — Base Setup
-- [ ] Airtable base created: `AI Influencer System`
-- [ ] `SYSTEM_CONFIG` table created with all fields
-- [ ] `SYSTEM_CONFIG` initial record configured
-- [ ] `REFERENCE_CREATORS` table created with all fields
-- [ ] `SOURCE_CONTENT` table created with all fields
-- [ ] `CONTENT_OPPORTUNITIES` table created with all fields
-- [ ] `CONTENT_JOBS` table created with all fields
-- [ ] Airtable API key obtained and stored in n8n credentials
+### Google Sheets — Base Setup
+- [x] Spreadsheet created: `AI Influencer System` (Google Drive)
+- [x] `SYSTEM_CONFIG` tab created with all 14 fields
+- [x] `SYSTEM_CONFIG` initial record configured (Kill Switch=FALSE, Publishing Enabled=FALSE)
+- [x] `REFERENCE_CREATORS` tab created with all 13 fields
+- [x] `SOURCE_CONTENT` tab created with all 23 fields
+- [x] `CONTENT_OPPORTUNITIES` tab created with all 23 fields
+- [x] `CONTENT_JOBS` tab created with all 16 fields
+- [x] Google Sheets API credential configured in n8n (`Google Sheets - AI Influencer System`)
 
 ### n8n Environment
 - [x] n8n installed and running (`http://localhost:5678`)
@@ -88,7 +88,7 @@
 
 | Credential | Purpose | Status |
 |:---|:---|:---|
-| Airtable API Key | Read/write all Airtable tables | ⏳ Not configured |
+| `Google Sheets - AI Influencer System` | Read/write all Google Sheets tabs | ✅ Configured (OAuth2) |
 | Telegram Bot Token | Send alert messages | ⏳ Not configured |
 | Telegram Chat ID | Target chat for alerts | ⏳ Not configured |
 
