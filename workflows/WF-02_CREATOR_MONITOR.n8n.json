@@ -1,0 +1,385 @@
+{
+  "name": "WF-02_CREATOR_MONITOR",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 4 }]
+        }
+      },
+      "id": "wf02-node-0001",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "operation": "getRows",
+        "documentId": {
+          "__rl": true,
+          "value": "16jU4TxE7YcS_ts5OW8B0Kz62_oXhI0HkjjHnS5Btbik",
+          "mode": "id"
+        },
+        "sheetName": { "__rl": true, "value": "SYSTEM_CONFIG", "mode": "name" },
+        "filtersUI": {},
+        "combineFilters": "AND",
+        "options": {}
+      },
+      "id": "wf02-node-0002",
+      "name": "Read SYSTEM_CONFIG",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [460, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_CREDENTIAL_ID",
+          "name": "Google Sheets - AI Influencer System"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "conditions": [
+            {
+              "id": "kill-switch-check",
+              "leftValue": "={{ String($json['Kill Switch']).toUpperCase() }}",
+              "rightValue": "FALSE",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf02-node-0003",
+      "name": "Check: Kill Switch?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "ks-1", "name": "controller_status", "value": "STOPPED", "type": "string" },
+            { "id": "ks-2", "name": "stop_reason", "value": "Kill Switch is active — WF-02 halted", "type": "string" },
+            { "id": "ks-3", "name": "stopped_at", "value": "={{ $now.toISO() }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf02-node-0004",
+      "name": "STOP: Kill Switch Active",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [680, 500]
+    },
+    {
+      "parameters": {
+        "operation": "getRows",
+        "documentId": {
+          "__rl": true,
+          "value": "16jU4TxE7YcS_ts5OW8B0Kz62_oXhI0HkjjHnS5Btbik",
+          "mode": "id"
+        },
+        "sheetName": { "__rl": true, "value": "REFERENCE_CREATORS", "mode": "name" },
+        "filtersUI": {},
+        "combineFilters": "AND",
+        "options": {}
+      },
+      "id": "wf02-node-0005",
+      "name": "Read REFERENCE_CREATORS",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [900, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_CREDENTIAL_ID",
+          "name": "Google Sheets - AI Influencer System"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Filter to only Active creators\nreturn $input.all().filter(item => \n  String(item.json['Active']).toUpperCase() === 'TRUE'\n);"
+      },
+      "id": "wf02-node-0006",
+      "name": "Filter Active Creators",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/apify~instagram-scraper/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "body": "={\n  \"directUrls\": [\"https://www.instagram.com/{{ $json['Creator Name'] }}/\"],\n  \"resultsType\": \"posts\",\n  \"resultsLimit\": 20,\n  \"addParentData\": false\n}",
+        "options": {}
+      },
+      "id": "wf02-node-0007",
+      "name": "Apify: Start Instagram Scraper",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1340, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_APIFY_CREDENTIAL_ID",
+          "name": "Apify - AI Influencer System"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Store creator info + dataset ID for later use\nconst item = $input.first().json;\nreturn [{\n  json: {\n    runId: item.data.id,\n    datasetId: item.data.defaultDatasetId,\n    creatorId: 'CREATOR_001',\n    creatorName: 'fitgirl_08',\n    platform: 'INSTAGRAM'\n  }\n}];"
+      },
+      "id": "wf02-node-0008",
+      "name": "Store Run Info",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1560, 300]
+    },
+    {
+      "parameters": {
+        "amount": 90,
+        "unit": "seconds"
+      },
+      "id": "wf02-node-0009",
+      "name": "Wait: 90 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1780, 300],
+      "webhookId": "wf02-wait-webhook"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.datasetId }}/items?limit=20",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "wf02-node-0010",
+      "name": "Apify: Get Results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2000, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_APIFY_CREDENTIAL_ID",
+          "name": "Apify - AI Influencer System"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Split array of posts into individual items\n// Apify returns an array — split it so each post becomes its own n8n item\nconst posts = $input.first().json;\n\nif (!Array.isArray(posts) || posts.length === 0) {\n  console.log('No posts returned from Apify');\n  return [];\n}\n\nconsole.log(`Apify returned ${posts.length} posts`);\n\nreturn posts.map(post => ({\n  json: {\n    shortCode: post.shortCode || post.id,\n    url: post.url || `https://www.instagram.com/p/${post.shortCode}/`,\n    caption: post.caption || '',\n    timestamp: post.timestamp || post.taken_at_timestamp || '',\n    likesCount: post.likesCount || post.likes_count || 0,\n    commentsCount: post.commentsCount || post.comments_count || 0,\n    videoViewCount: post.videoViewCount || post.video_view_count || 0,\n    videoDuration: post.videoDuration || post.video_duration || 0,\n    videoUrl: post.videoUrl || post.video_url || '',\n    displayUrl: post.displayUrl || post.thumbnail_url || '',\n    type: post.type || 'Image',\n    ownerUsername: post.ownerUsername || 'fitgirl_08',\n    creatorId: 'CREATOR_001',\n    platform: 'INSTAGRAM'\n  }\n}));"
+      },
+      "id": "wf02-node-0011",
+      "name": "Split Posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2220, 300]
+    },
+    {
+      "parameters": {
+        "operation": "getRows",
+        "documentId": {
+          "__rl": true,
+          "value": "16jU4TxE7YcS_ts5OW8B0Kz62_oXhI0HkjjHnS5Btbik",
+          "mode": "id"
+        },
+        "sheetName": { "__rl": true, "value": "SOURCE_CONTENT", "mode": "name" },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Source Post ID",
+              "lookupValue": "={{ $json.shortCode }}"
+            }
+          ]
+        },
+        "combineFilters": "AND",
+        "options": {}
+      },
+      "id": "wf02-node-0012",
+      "name": "Check: Already in SOURCE_CONTENT?",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2440, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_CREDENTIAL_ID",
+          "name": "Google Sheets - AI Influencer System"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// If any rows were found, this post already exists — skip it\n// The previous Google Sheets node passes items through even if 0 rows found\n// We check if the result has actual data (shortCode field present from Sheets)\nconst items = $input.all();\n\n// If the sheet returned rows with data, it's a duplicate\nif (items.length > 0 && items[0].json['Source Post ID']) {\n  // Duplicate found — return empty to stop this branch\n  return [];\n}\n\n// Not a duplicate — pass the original post data through\n// Get the post data from the previous node\nreturn $input.all();"
+      },
+      "id": "wf02-node-0013",
+      "name": "Is New Post?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2660, 300]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "16jU4TxE7YcS_ts5OW8B0Kz62_oXhI0HkjjHnS5Btbik",
+          "mode": "id"
+        },
+        "sheetName": { "__rl": true, "value": "SOURCE_CONTENT", "mode": "name" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Source ID": "=SC_{{ $json.shortCode }}",
+            "Creator ID": "=CREATOR_001",
+            "Platform": "=INSTAGRAM",
+            "Source Post ID": "={{ $json.shortCode }}",
+            "Source URL": "={{ $json.url }}",
+            "Published At": "={{ $json.timestamp }}",
+            "Retrieved At": "={{ $now.toISO() }}",
+            "Caption": "={{ $json.caption }}",
+            "Duration": "={{ $json.videoDuration }}",
+            "Media URL": "={{ $json.videoUrl || $json.displayUrl }}",
+            "Thumbnail URL": "={{ $json.displayUrl }}",
+            "Views": "={{ $json.videoViewCount }}",
+            "Likes": "={{ $json.likesCount }}",
+            "Comments": "={{ $json.commentsCount }}",
+            "Analysis Status": "=NEW",
+            "Used Status": "=NOT_USED",
+            "Raw Data": "={{ JSON.stringify($json) }}",
+            "Created At": "={{ $now.toISO() }}",
+            "Updated At": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": ["Source Post ID"],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "wf02-node-0014",
+      "name": "Append to SOURCE_CONTENT",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2880, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_CREDENTIAL_ID",
+          "name": "Google Sheets - AI Influencer System"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "16jU4TxE7YcS_ts5OW8B0Kz62_oXhI0HkjjHnS5Btbik",
+          "mode": "id"
+        },
+        "sheetName": { "__rl": true, "value": "REFERENCE_CREATORS", "mode": "name" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Last Checked": "={{ $now.toISO() }}",
+            "Last Successful Check": "={{ $now.toISO() }}",
+            "Monitoring Status": "=ACTIVE"
+          },
+          "matchingColumns": ["Creator ID"],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "wf02-node-0015",
+      "name": "Update: Last Checked",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [3100, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_CREDENTIAL_ID",
+          "name": "Google Sheets - AI Influencer System"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "done-1", "name": "workflow_status", "value": "COMPLETE", "type": "string" },
+            { "id": "done-2", "name": "message", "value": "Creator monitoring run complete. New posts stored in SOURCE_CONTENT.", "type": "string" },
+            { "id": "done-3", "name": "completed_at", "value": "={{ $now.toISO() }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf02-node-0016",
+      "name": "✅ DONE",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [3320, 300]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [[{ "node": "Read SYSTEM_CONFIG", "type": "main", "index": 0 }]]
+    },
+    "Read SYSTEM_CONFIG": {
+      "main": [[{ "node": "Check: Kill Switch?", "type": "main", "index": 0 }]]
+    },
+    "Check: Kill Switch?": {
+      "main": [
+        [{ "node": "Read REFERENCE_CREATORS", "type": "main", "index": 0 }],
+        [{ "node": "STOP: Kill Switch Active", "type": "main", "index": 0 }]
+      ]
+    },
+    "Read REFERENCE_CREATORS": {
+      "main": [[{ "node": "Filter Active Creators", "type": "main", "index": 0 }]]
+    },
+    "Filter Active Creators": {
+      "main": [[{ "node": "Apify: Start Instagram Scraper", "type": "main", "index": 0 }]]
+    },
+    "Apify: Start Instagram Scraper": {
+      "main": [[{ "node": "Store Run Info", "type": "main", "index": 0 }]]
+    },
+    "Store Run Info": {
+      "main": [[{ "node": "Wait: 90 Seconds", "type": "main", "index": 0 }]]
+    },
+    "Wait: 90 Seconds": {
+      "main": [[{ "node": "Apify: Get Results", "type": "main", "index": 0 }]]
+    },
+    "Apify: Get Results": {
+      "main": [[{ "node": "Split Posts", "type": "main", "index": 0 }]]
+    },
+    "Split Posts": {
+      "main": [[{ "node": "Check: Already in SOURCE_CONTENT?", "type": "main", "index": 0 }]]
+    },
+    "Check: Already in SOURCE_CONTENT?": {
+      "main": [[{ "node": "Is New Post?", "type": "main", "index": 0 }]]
+    },
+    "Is New Post?": {
+      "main": [[{ "node": "Append to SOURCE_CONTENT", "type": "main", "index": 0 }]]
+    },
+    "Append to SOURCE_CONTENT": {
+      "main": [[{ "node": "Update: Last Checked", "type": "main", "index": 0 }]]
+    },
+    "Update: Last Checked": {
+      "main": [[{ "node": "✅ DONE", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [
+    { "name": "Phase 2" },
+    { "name": "Creator Monitor" }
+  ]
+}
